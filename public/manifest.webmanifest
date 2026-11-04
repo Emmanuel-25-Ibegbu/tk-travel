@@ -1,0 +1,10 @@
+{
+  "name": "TK Travel",
+  "short_name": "TK Travel",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FFF7E6",
+  "theme_color": "#FFF7E6",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
