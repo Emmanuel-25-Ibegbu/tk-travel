@@ -18,8 +18,8 @@ export default function App() {
   return (
     <div className="mx-auto flex min-h-dvh max-w-md flex-col">
       <header className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-2">
-        <p className="text-xs font-semibold tracking-[0.14em] text-ink-soft uppercase">TK Travel</p>
-        <h1 className="text-2xl font-semibold text-ink">{current.label}</h1>
+        <p className="text-xs font-bold tracking-[0.14em] text-ink-soft uppercase">TK Travel</p>
+        <h1 className="text-2xl font-bold text-ink">{current.label}</h1>
       </header>
 
       <main className="flex-1 space-y-4 px-4 pb-28">
@@ -46,7 +46,7 @@ export default function App() {
                   type="button"
                   onClick={() => setTab(t.id)}
                   aria-current={active ? 'page' : undefined}
-                  className={`flex w-full flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] font-semibold ${
+                  className={`flex w-full flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] font-bold ${
                     active ? 'text-brand' : 'text-ink-soft'
                   }`}
                 >
