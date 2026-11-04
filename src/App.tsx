@@ -1,5 +1,8 @@
 import { useState } from 'react'
+import SignIn from './auth/SignIn'
+import { useSession } from './auth/useSession'
 import { DISCLAIMER } from './engine'
+import { isSupabaseConfigured, supabase } from './lib/supabase'
 
 const TABS = [
   { id: 'home', label: 'Home', icon: 'home', blurb: 'Days used and left in Schengen, the UK and Ireland.' },
@@ -12,14 +15,50 @@ const TABS = [
 type TabId = (typeof TABS)[number]['id']
 
 export default function App() {
+  const { session, loading } = useSession()
+
+  if (!isSupabaseConfigured) return <NotConnected />
+  if (loading) return <div className="min-h-dvh" aria-busy="true" />
+  if (!session) return <SignIn />
+  return <Shell />
+}
+
+/** Shown when the Supabase settings are missing (e.g. Cloudflare variables not set). */
+function NotConnected() {
+  return (
+    <div className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-4">
+      <section className="rounded-3xl border border-line bg-card p-6">
+        <h1 className="text-xl font-bold text-ink">Not connected yet</h1>
+        <p className="mt-2 text-ink-soft">
+          This copy of TK Travel is missing its Supabase settings, so sign-in is not available. Add
+          VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY, then rebuild.
+        </p>
+      </section>
+    </div>
+  )
+}
+
+function Shell() {
   const [tab, setTab] = useState<TabId>('home')
   const current = TABS.find((t) => t.id === tab) ?? TABS[0]
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-md flex-col">
-      <header className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-2">
-        <p className="text-xs font-bold tracking-[0.14em] text-ink-soft uppercase">TK Travel</p>
-        <h1 className="text-2xl font-bold text-ink">{current.label}</h1>
+      <header className="flex items-end justify-between gap-3 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-2">
+        <div>
+          <p className="text-xs font-bold tracking-[0.14em] text-ink-soft uppercase">TK Travel</p>
+          <h1 className="text-2xl font-bold text-ink">{current.label}</h1>
+        </div>
+        <button
+          type="button"
+          onClick={() => supabase?.auth.signOut()}
+          className="flex items-center gap-1 rounded-full border border-line bg-card px-3 py-1.5 text-sm font-bold text-ink-soft"
+        >
+          <span aria-hidden="true" className="material-symbols-outlined !text-[18px]">
+            logout
+          </span>
+          Sign out
+        </button>
       </header>
 
       <main className="flex-1 space-y-4 px-4 pb-28">
