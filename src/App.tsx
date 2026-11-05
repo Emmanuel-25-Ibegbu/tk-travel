@@ -1,13 +1,18 @@
 import { useState } from 'react'
 import SignIn from './auth/SignIn'
 import { useSession } from './auth/useSession'
-import { DISCLAIMER } from './engine'
+import { Banner } from './components/ui'
+import { isDemo, useTrips } from './data/trips'
+import { todayIso } from './engine'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
+import Check from './screens/Check'
+import Home from './screens/Home'
+import Trips from './screens/Trips'
 
 const TABS = [
-  { id: 'home', label: 'Home', icon: 'home', blurb: 'Days used and left in Schengen, the UK and Ireland.' },
-  { id: 'trips', label: 'Trips', icon: 'flight_takeoff', blurb: 'Trip log and calendar.' },
-  { id: 'check', label: 'Check', icon: 'fact_check', blurb: 'Check future dates before booking.' },
+  { id: 'home', label: 'Home', icon: 'home', blurb: '' },
+  { id: 'trips', label: 'Trips', icon: 'flight_takeoff', blurb: '' },
+  { id: 'check', label: 'Check', icon: 'fact_check', blurb: '' },
   { id: 'cities', label: 'Cities', icon: 'location_city', blurb: 'City checklists and plans.' },
   { id: 'people', label: 'People', icon: 'group', blurb: 'Contacts by city.' },
 ] as const
@@ -17,6 +22,7 @@ type TabId = (typeof TABS)[number]['id']
 export default function App() {
   const { session, loading } = useSession()
 
+  if (isDemo) return <Shell />
   if (!isSupabaseConfigured) return <NotConnected />
   if (loading) return <div className="min-h-dvh" aria-busy="true" />
   if (!session) return <SignIn />
@@ -39,8 +45,17 @@ function NotConnected() {
 }
 
 function Shell() {
-  const [tab, setTab] = useState<TabId>('home')
+  const [tab, setTabState] = useState<TabId>('home')
+  const [addOnOpen, setAddOnOpen] = useState(false)
+  const api = useTrips()
+  const today = todayIso()
   const current = TABS.find((t) => t.id === tab) ?? TABS[0]
+
+  const setTab = (id: TabId) => {
+    setAddOnOpen(false)
+    setTabState(id)
+    window.scrollTo(0, 0)
+  }
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-md flex-col">
@@ -62,13 +77,29 @@ function Shell() {
       </header>
 
       <main className="flex-1 space-y-4 px-4 pb-28">
-        <section className="rounded-2xl border border-line bg-card p-5">
-          <p className="text-ink">{current.blurb}</p>
-          <p className="mt-2 text-sm text-ink-soft">Coming soon in V1.</p>
-        </section>
-
-        {(tab === 'home' || tab === 'check') && (
-          <p className="rounded-2xl bg-highlight/60 p-4 text-sm text-ink-soft">{DISCLAIMER}</p>
+        {api.error && tab !== 'trips' && (
+          <Banner tone="over" icon="error">
+            {api.error}
+          </Banner>
+        )}
+        {tab === 'home' && (
+          <Home
+            trips={api.trips}
+            loading={api.loading}
+            today={today}
+            onAddTrip={() => {
+              setTabState('trips')
+              setAddOnOpen(true)
+            }}
+          />
+        )}
+        {tab === 'trips' && <Trips api={api} today={today} initialAdding={addOnOpen} />}
+        {tab === 'check' && <Check trips={api.trips} today={today} />}
+        {(tab === 'cities' || tab === 'people') && (
+          <section className="rounded-2xl border border-line bg-card p-5">
+            <p className="text-ink">{current.blurb}</p>
+            <p className="mt-2 text-sm text-ink-soft">Coming soon in V1.</p>
+          </section>
         )}
       </main>
 
