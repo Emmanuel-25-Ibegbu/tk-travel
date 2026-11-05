@@ -37,6 +37,7 @@ export default function SignIn() {
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [errorDetail, setErrorDetail] = useState<string | null>(null)
   const [resendIn, setResendIn] = useState(0)
   const codeInput = useRef<HTMLInputElement>(null)
 
@@ -55,10 +56,12 @@ export default function SignIn() {
     if (!supabase || busy) return
     setBusy(true)
     setError(null)
+    setErrorDetail(null)
     const { error: err } = await supabase.auth.signInWithOtp({ email: email.trim() })
     setBusy(false)
     if (err) {
       setError(friendlyError(err, 'send'))
+      setErrorDetail([err.code, err.message].filter(Boolean).join(': '))
       return
     }
     setCode('')
@@ -70,10 +73,12 @@ export default function SignIn() {
     if (!supabase || busy) return
     setBusy(true)
     setError(null)
+    setErrorDetail(null)
     const { error: err } = await supabase.auth.verifyOtp({ email: email.trim(), token, type: 'email' })
     setBusy(false)
     if (err) {
       setError(friendlyError(err, 'verify'))
+      setErrorDetail([err.code, err.message].filter(Boolean).join(': '))
       setCode('')
       codeInput.current?.focus()
     }
@@ -216,7 +221,10 @@ export default function SignIn() {
             <span aria-hidden="true" className="material-symbols-outlined !text-[20px]">
               error
             </span>
-            {error}
+            <span>
+              {error}
+              {errorDetail && <span className="mt-1 block text-xs font-normal opacity-80">Details: {errorDetail}</span>}
+            </span>
           </p>
         )}
       </section>
