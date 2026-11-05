@@ -1,7 +1,10 @@
 /** Reading and writing trips in Supabase. Row Level Security limits every call to the signed-in user's rows. */
 import { useCallback, useEffect, useState } from 'react'
 import type { Trip } from '../engine'
+import { errorText, isDemo } from '../lib/demo'
 import { supabase } from '../lib/supabase'
+
+export { errorText }
 
 interface TripRow {
   id: string
@@ -36,12 +39,6 @@ function db() {
   return supabase
 }
 
-export function errorText(e: unknown): string {
-  if (e instanceof Error) return e.message
-  if (typeof e === 'object' && e && 'message' in e) return String((e as { message: unknown }).message)
-  return String(e)
-}
-
 export async function listTrips(): Promise<Trip[]> {
   const { data, error } = await db().from('trips').select(COLUMNS).order('entry_date', { ascending: false })
   if (error) throw error
@@ -73,7 +70,6 @@ const DEMO_TRIPS: Trip[] = [
   { id: 'd5', country: 'ES', city: 'Valencia', entryDate: '2027-01-10', exitDate: '2027-02-20', note: 'Sample planned trip' },
 ]
 let demoStore: Trip[] = DEMO_TRIPS
-export const isDemo = import.meta.env.DEV && new URLSearchParams(window.location.search).has('demo')
 
 async function demoList() {
   return [...demoStore].sort((a, b) => b.entryDate.localeCompare(a.entryDate))

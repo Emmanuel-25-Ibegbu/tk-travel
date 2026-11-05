@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Banner, Card, Disclaimer, Icon, PrimaryButton, StatusChip, ZONE_BG } from '../components/ui'
 import { countryName, flag } from '../data/countries'
+import { sameCity, type Person } from '../data/places'
 import {
   historyGaps,
   summarize,
@@ -28,11 +29,15 @@ export default function Home({
   loading,
   today,
   onAddTrip,
+  people,
+  onOpenPeople,
 }: {
   trips: Trip[]
   loading: boolean
   today: ISODate
   onAddTrip: () => void
+  people: Person[]
+  onOpenPeople: (city: string) => void
 }) {
   const s = useMemo(() => summarize(trips, today), [trips, today])
   const gaps = useMemo(() => historyGaps(trips, today), [trips, today])
@@ -115,6 +120,16 @@ export default function Home({
                     {countryName(t.country)}
                   </span>
                   <span className="block text-sm text-ink-soft">{fmtRange(t.entryDate, t.exitDate)}</span>
+                  {t.city && people.some((p) => sameCity(p.city, t.city)) && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenPeople(t.city!)}
+                      className="mt-1 flex items-center gap-1 text-sm font-bold text-brand"
+                    >
+                      <Icon name="group" className="!text-[16px]" />
+                      {plural(people.filter((p) => sameCity(p.city, t.city)).length, 'person', 'people')} in {t.city}
+                    </button>
+                  )}
                 </span>
                 <span className="shrink-0 rounded-full bg-highlight px-2.5 py-1 text-xs font-bold text-brand">
                   in {plural(daysFrom(today, t.entryDate), 'day')}

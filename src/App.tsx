@@ -1,20 +1,26 @@
 import { useState } from 'react'
 import SignIn from './auth/SignIn'
 import { useSession } from './auth/useSession'
+import { Avatar } from './components/Avatar'
 import { Banner } from './components/ui'
-import { isDemo, useTrips } from './data/trips'
+import { useChecklistItems, useCities, usePeople, usePreferences } from './data/places'
+import { useTrips } from './data/trips'
+import { isDemo } from './lib/demo'
 import { todayIso } from './engine'
-import { isSupabaseConfigured, supabase } from './lib/supabase'
+import { isSupabaseConfigured } from './lib/supabase'
 import Check from './screens/Check'
+import Cities from './screens/Cities'
 import Home from './screens/Home'
+import People from './screens/People'
+import Profile from './screens/Profile'
 import Trips from './screens/Trips'
 
 const TABS = [
-  { id: 'home', label: 'Home', icon: 'home', blurb: '' },
-  { id: 'trips', label: 'Trips', icon: 'flight_takeoff', blurb: '' },
-  { id: 'check', label: 'Check', icon: 'fact_check', blurb: '' },
-  { id: 'cities', label: 'Cities', icon: 'location_city', blurb: 'City checklists and plans.' },
-  { id: 'people', label: 'People', icon: 'group', blurb: 'Contacts by city.' },
+  { id: 'home', label: 'Home', icon: 'home' },
+  { id: 'trips', label: 'Trips', icon: 'flight_takeoff' },
+  { id: 'check', label: 'Check', icon: 'fact_check' },
+  { id: 'cities', label: 'Cities', icon: 'location_city' },
+  { id: 'people', label: 'People', icon: 'group' },
 ] as const
 
 type TabId = (typeof TABS)[number]['id']
@@ -45,16 +51,26 @@ function NotConnected() {
 }
 
 function Shell() {
-  const [tab, setTabState] = useState<TabId>('home')
+  const [tab, setTabState] = useState<TabId | 'profile'>('home')
   const [addOnOpen, setAddOnOpen] = useState(false)
+  const [peopleCity, setPeopleCity] = useState<string | undefined>()
   const api = useTrips()
+  const cities = useCities()
+  const items = useChecklistItems()
+  const people = usePeople()
+  const prefs = usePreferences()
   const today = todayIso()
-  const current = TABS.find((t) => t.id === tab) ?? TABS[0]
+  const title = tab === 'profile' ? 'Profile' : (TABS.find((t) => t.id === tab) ?? TABS[0]).label
 
-  const setTab = (id: TabId) => {
+  const go = (id: TabId | 'profile') => {
     setAddOnOpen(false)
+    setPeopleCity(undefined)
     setTabState(id)
     window.scrollTo(0, 0)
+  }
+  const openPeople = (city: string) => {
+    go('people')
+    setPeopleCity(city)
   }
 
   return (
@@ -62,17 +78,10 @@ function Shell() {
       <header className="flex items-end justify-between gap-3 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-2">
         <div>
           <p className="text-xs font-bold tracking-[0.14em] text-ink-soft uppercase">TK Travel</p>
-          <h1 className="text-2xl font-bold text-ink">{current.label}</h1>
+          <h1 className="text-2xl font-bold text-ink">{title}</h1>
         </div>
-        <button
-          type="button"
-          onClick={() => supabase?.auth.signOut()}
-          className="flex items-center gap-1 rounded-full border border-line bg-card px-3 py-1.5 text-sm font-bold text-ink-soft"
-        >
-          <span aria-hidden="true" className="material-symbols-outlined !text-[18px]">
-            logout
-          </span>
-          Sign out
+        <button type="button" onClick={() => go('profile')} aria-label="Profile and preferences" className="rounded-full">
+          <Avatar path={prefs.prefs.avatarPath} name={prefs.prefs.displayName} size={44} />
         </button>
       </header>
 
@@ -87,6 +96,8 @@ function Shell() {
             trips={api.trips}
             loading={api.loading}
             today={today}
+            people={people.rows}
+            onOpenPeople={openPeople}
             onAddTrip={() => {
               setTabState('trips')
               setAddOnOpen(true)
@@ -95,12 +106,19 @@ function Shell() {
         )}
         {tab === 'trips' && <Trips api={api} today={today} initialAdding={addOnOpen} />}
         {tab === 'check' && <Check trips={api.trips} today={today} />}
-        {(tab === 'cities' || tab === 'people') && (
-          <section className="rounded-2xl border border-line bg-card p-5">
-            <p className="text-ink">{current.blurb}</p>
-            <p className="mt-2 text-sm text-ink-soft">Coming soon in V1.</p>
-          </section>
+        {tab === 'cities' && (
+          <Cities
+            trips={api.trips}
+            today={today}
+            cities={cities}
+            items={items}
+            people={people.rows}
+            prefs={prefs.prefs}
+            onOpenPeople={openPeople}
+          />
         )}
+        {tab === 'people' && <People key={peopleCity ?? 'all'} api={people} cities={cities.rows} initialCity={peopleCity} />}
+        {tab === 'profile' && <Profile api={prefs} onDone={() => go('home')} />}
       </main>
 
       <nav
@@ -114,7 +132,7 @@ function Shell() {
               <li key={t.id} className="flex-1">
                 <button
                   type="button"
-                  onClick={() => setTab(t.id)}
+                  onClick={() => go(t.id)}
                   aria-current={active ? 'page' : undefined}
                   className={`flex w-full flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] font-bold ${
                     active ? 'text-brand' : 'text-ink-soft'

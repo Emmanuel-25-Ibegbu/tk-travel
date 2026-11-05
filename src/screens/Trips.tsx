@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { CountrySelect } from '../components/CountrySelect'
+import { MonthCalendar } from '../components/MonthCalendar'
 import { Banner, Card, Icon, inputCls, labelCls, PrimaryButton, ZONE_BG, ZONE_LABEL, ZONE_TEXT } from '../components/ui'
 import { countryName, flag } from '../data/countries'
 import { errorText, type TripsApi } from '../data/trips'
@@ -19,12 +20,33 @@ export default function Trips({
   initialAdding?: boolean
 }) {
   const [editing, setEditing] = useState<Trip | null>(initialAdding ? EMPTY : null)
+  const [view, setView] = useState<'list' | 'calendar'>('list')
 
   const groups = groupTrips(api.trips, today)
 
   return (
     <div className="space-y-4">
-      {editing ? (
+      <div className="grid grid-cols-2 rounded-full border border-line bg-card p-1" role="tablist">
+        {(['list', 'calendar'] as const).map((v) => (
+          <button
+            key={v}
+            type="button"
+            role="tab"
+            aria-selected={view === v}
+            onClick={() => setView(v)}
+            className={`flex items-center justify-center gap-1.5 rounded-full py-2 text-sm font-bold ${
+              view === v ? 'bg-highlight text-brand' : 'text-ink-soft'
+            }`}
+          >
+            <Icon name={v === 'list' ? 'list' : 'calendar_month'} className="!text-[20px]" />
+            {v === 'list' ? 'List' : 'Calendar'}
+          </button>
+        ))}
+      </div>
+
+      {view === 'calendar' && <MonthCalendar trips={api.trips} today={today} />}
+
+      {view === 'list' && editing ? (
         <TripForm
           key={editing.id ?? 'new'}
           initial={editing}
@@ -42,11 +64,11 @@ export default function Trips({
               : undefined
           }
         />
-      ) : (
+      ) : view === 'list' ? (
         <PrimaryButton type="button" onClick={() => setEditing(EMPTY)} className="w-full">
           <Icon name="add" /> Add a trip
         </PrimaryButton>
-      )}
+      ) : null}
 
       {api.error && (
         <Banner tone="over" icon="error">
@@ -54,7 +76,7 @@ export default function Trips({
         </Banner>
       )}
 
-      {!api.loading && api.trips.length === 0 && !editing && (
+      {view === 'list' && !api.loading && api.trips.length === 0 && !editing && (
         <Card>
           <p className="font-bold text-ink">No trips yet</p>
           <p className="mt-1 text-sm text-ink-soft">
@@ -66,6 +88,7 @@ export default function Trips({
 
       {groups.map(
         (g) =>
+          view === 'list' &&
           g.trips.length > 0 && (
             <section key={g.title} className="space-y-2">
               <h2 className="px-1 text-xs font-bold tracking-[0.12em] text-ink-soft uppercase">{g.title}</h2>

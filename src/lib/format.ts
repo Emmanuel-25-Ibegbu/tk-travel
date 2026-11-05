@@ -15,7 +15,7 @@ export function fmtRange(entry: string, exit: string | null): string {
   return `${format(a, 'MMM d')} – ${format(b, 'MMM d, yyyy')}`
 }
 
-export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+export const plural = (n: number, word: string, many = `${word}s`) => `${n} ${n === 1 ? word : many}`
 
 /** Whole days from today to `iso` (negative = in the past). */
 export const daysFrom = (today: string, iso: string) => toDay(iso) - toDay(today)

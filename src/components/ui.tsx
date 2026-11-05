@@ -1,10 +1,20 @@
 /** Small shared pieces: icons, status chips, zone colours, cards, buttons. */
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react'
 import { DISCLAIMER, type ZoneOrOther, type ZoneStatus } from '../engine'
 
-export function Icon({ name, className = '', filled = false }: { name: string; className?: string; filled?: boolean }) {
+export function Icon({
+  name,
+  className = '',
+  filled = false,
+  style,
+}: {
+  name: string
+  className?: string
+  filled?: boolean
+  style?: CSSProperties
+}) {
   return (
-    <span aria-hidden="true" className={`material-symbols-outlined ${filled ? 'filled' : ''} ${className}`}>
+    <span aria-hidden="true" style={style} className={`material-symbols-outlined ${filled ? 'filled' : ''} ${className}`}>
       {name}
     </span>
   )

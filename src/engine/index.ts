@@ -6,6 +6,7 @@ export { fromDay, isIsoDate, toDay, todayIso, type ISODate } from './dates'
 export { parseRules, visaRules, zoneOf, ZONE_IDS, type VisaRules, type ZoneId, type ZoneOrOther } from './rules'
 export { tripRange, validateTrip, zoneDays, type Trip } from './trips'
 export { historyGaps, type HistoryGaps } from './history'
+export { zoneDayCounts, zonesByDay } from './calendar'
 export { limitLabel } from './limits'
 export { quickCheck, type CheckStatus, type QuickCheckInput, type QuickCheckResult } from './quickCheck'
 export {
