@@ -134,13 +134,15 @@ function Shell() {
                   type="button"
                   onClick={() => go(t.id)}
                   aria-current={active ? 'page' : undefined}
-                  className={`flex w-full flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] font-bold ${
-                    active ? 'text-brand' : 'text-ink-soft'
+                  className={`group flex w-full flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] font-bold ${
+                    active ? 'text-brand' : 'text-ink-soft hover:text-brand'
                   }`}
                 >
                   <span
                     aria-hidden="true"
-                    className={`material-symbols-outlined rounded-full px-4 py-0.5 ${active ? 'filled bg-highlight' : ''}`}
+                    className={`material-symbols-outlined rounded-full px-4 py-0.5 transition-colors ${
+                      active ? 'filled bg-highlight' : 'group-hover:bg-highlight/60 group-active:bg-highlight'
+                    }`}
                   >
                     {t.icon}
                   </span>

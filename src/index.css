@@ -41,6 +41,56 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Click feedback for everything clickable, app-wide.
+   Tailwind 4 gives buttons a plain arrow pointer, so put the pointing hand back,
+   and show a change on hover (mouse only) and on press (mouse and touch). */
+@layer base {
+  button:not(:disabled),
+  [role='button'],
+  [role='tab'],
+  a[href],
+  select,
+  label:has(> input[type='checkbox']),
+  input[type='checkbox'],
+  input[type='file'],
+  input[type='date'] {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  button,
+  a[href],
+  [role='tab'] {
+    transition:
+      filter 120ms ease,
+      transform 80ms ease,
+      background-color 120ms ease,
+      border-color 120ms ease;
+  }
+
+  @media (hover: hover) {
+    button:not(:disabled):hover,
+    a[href]:hover {
+      filter: brightness(0.95);
+    }
+  }
+
+  button:not(:disabled):active,
+  a[href]:active {
+    filter: brightness(0.88);
+    transform: scale(0.98);
+  }
+
+  /* Visible outline for keyboard users. */
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+}
+
 .material-symbols-outlined {
   font-family: 'Material Symbols Outlined';
   font-weight: normal;
