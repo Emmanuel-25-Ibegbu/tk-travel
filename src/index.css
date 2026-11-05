@@ -91,6 +91,25 @@ body {
   }
 }
 
+/* Gentle pulse on the sign-in globe's place dots, only for people who allow motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .globe-pulse {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: globe-pulse 2.4s ease-in-out infinite;
+  }
+}
+
+@keyframes globe-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.35);
+  }
+}
+
 .material-symbols-outlined {
   font-family: 'Material Symbols Outlined';
   font-weight: normal;
