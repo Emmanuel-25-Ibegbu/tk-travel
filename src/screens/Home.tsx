@@ -31,6 +31,7 @@ export default function Home({
   onAddTrip,
   people,
   onOpenPeople,
+  onCheckDates,
 }: {
   trips: Trip[]
   loading: boolean
@@ -38,6 +39,7 @@ export default function Home({
   onAddTrip: () => void
   people: Person[]
   onOpenPeople: (city: string) => void
+  onCheckDates: () => void
 }) {
   const s = useMemo(() => summarize(trips, today), [trips, today])
   const gaps = useMemo(() => historyGaps(trips, today), [trips, today])
@@ -100,7 +102,7 @@ export default function Home({
         </Banner>
       )}
 
-      <SchengenCard s={s.schengen as RollingSummary} />
+      <SchengenCard s={s.schengen as RollingSummary} onCheckDates={onCheckDates} />
 
       <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2">
         <VisitCard s={s.uk as PerVisitSummary} today={today} />
@@ -152,13 +154,13 @@ function Ring({ used, max }: { used: number; max: number }) {
   const over = used > max
   return (
     <svg viewBox="0 0 120 120" className="h-32 w-32 shrink-0" role="img" aria-label={`${used} of ${max} days used`}>
-      <circle cx="60" cy="60" r={r} fill="none" stroke="#F6E3EC" strokeWidth="10" />
+      <circle cx="60" cy="60" r={r} fill="none" stroke="#FFF7E6" strokeOpacity="0.25" strokeWidth="10" />
       <circle
         cx="60"
         cy="60"
         r={r}
         fill="none"
-        stroke={over ? '#B42318' : '#801352'}
+        stroke={over ? '#FDECEC' : '#FFF7E6'}
         strokeWidth="10"
         strokeLinecap="round"
         strokeDasharray={`${frac * c} ${c}`}
@@ -168,34 +170,37 @@ function Ring({ used, max }: { used: number; max: number }) {
   )
 }
 
-function SchengenCard({ s }: { s: RollingSummary }) {
+/** The main status card: solid magenta, like the reference design's "Hot Deal" card. */
+function SchengenCard({ s, onCheckDates }: { s: RollingSummary; onCheckDates: () => void }) {
   return (
-    <Card>
+    <section className="rounded-3xl bg-brand p-5 text-white">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 font-bold text-ink">
-          <span className="h-2.5 w-2.5 rounded-full bg-zone-schengen" /> {s.name}
+        <h2 className="flex items-center gap-2 font-bold">
+          <span className="h-2.5 w-2.5 rounded-full bg-cream" /> {s.name}
         </h2>
-        <StatusChip status={s.status} />
+        <span className="rounded-full bg-white px-2.5 py-1">
+          <StatusChip status={s.status} />
+        </span>
       </div>
 
       <div className="mt-3 flex items-center gap-4">
         <div className="relative">
           <Ring used={s.used} max={s.maxDays} />
           <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <span className="text-4xl font-bold text-brand">{s.left}</span>
-            <span className="text-xs font-bold tracking-wide text-ink-soft uppercase">days left</span>
+            <span className="text-4xl font-bold">{s.left}</span>
+            <span className="text-xs font-bold tracking-wide text-cream/80 uppercase">days left</span>
           </div>
         </div>
         <dl className="min-w-0 space-y-2 text-sm">
           <div>
-            <dt className="text-ink-soft">Used</dt>
-            <dd className="text-lg font-bold text-ink">
-              {s.used} <span className="text-sm font-medium text-ink-soft">/ {s.maxDays} days</span>
+            <dt className="text-cream/80">Used</dt>
+            <dd className="text-lg font-bold">
+              {s.used} <span className="text-sm font-medium text-cream/80">/ {s.maxDays} days</span>
             </dd>
           </div>
           <div>
-            <dt className="text-ink-soft">Window</dt>
-            <dd className="font-medium text-ink">{fmtRange(s.windowStart, s.windowEnd)}</dd>
+            <dt className="text-cream/80">Window</dt>
+            <dd className="font-medium">{fmtRange(s.windowStart, s.windowEnd)}</dd>
           </div>
         </dl>
       </div>
@@ -207,15 +212,18 @@ function SchengenCard({ s }: { s: RollingSummary }) {
           </Banner>
         )}
         {s.inZoneToday && s.mustLeaveBy && (
-          <Banner tone={s.status === 'ok' ? 'info' : 'careful'} icon="event">
-            In Schengen now. If you stay, leave by <b>{fmtDate(s.mustLeaveBy)}</b>.
-          </Banner>
+          <p className="flex items-start gap-2 rounded-2xl bg-white/15 p-3 text-sm font-medium">
+            <Icon name="event" className="!text-[20px]" />
+            <span>
+              In Schengen now. If you stay, leave by <b>{fmtDate(s.mustLeaveBy)}</b>.
+            </span>
+          </p>
         )}
-        <p className="flex items-start gap-2 text-sm text-ink-soft">
+        <p className="flex items-start gap-2 text-sm text-cream/90">
           <Icon name="schedule" className="!text-[18px]" />
           {s.nextFreeUp ? (
             <span>
-              Next day frees up on <b className="text-ink">{fmtDate(s.nextFreeUp.date)}</b>
+              Next day frees up on <b className="text-white">{fmtDate(s.nextFreeUp.date)}</b>
               {s.nextFreeUp.days > 1 ? ` (then ${s.nextFreeUp.days - 1} more, one a day)` : ''}.
             </span>
           ) : (
@@ -223,7 +231,15 @@ function SchengenCard({ s }: { s: RollingSummary }) {
           )}
         </p>
       </div>
-    </Card>
+
+      <button
+        type="button"
+        onClick={onCheckDates}
+        className="mt-4 flex items-center gap-1.5 rounded-full bg-white px-4 py-2.5 text-sm font-bold text-brand"
+      >
+        <Icon name="fact_check" className="!text-[20px]" /> Check new dates
+      </button>
+    </section>
   )
 }
 

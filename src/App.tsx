@@ -61,6 +61,7 @@ function Shell() {
   const prefs = usePreferences()
   const today = todayIso()
   const title = tab === 'profile' ? 'Profile' : (TABS.find((t) => t.id === tab) ?? TABS[0]).label
+  const firstName = prefs.prefs.displayName?.trim().split(/\s+/)[0]
 
   const go = (id: TabId | 'profile') => {
     setAddOnOpen(false)
@@ -75,15 +76,41 @@ function Shell() {
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-md flex-col">
-      <header className="flex items-end justify-between gap-3 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-2">
-        <div>
-          <p className="text-xs font-bold tracking-[0.14em] text-ink-soft uppercase">TK Travel</p>
-          <h1 className="text-2xl font-bold text-ink">{title}</h1>
-        </div>
-        <button type="button" onClick={() => go('profile')} aria-label="Profile and preferences" className="rounded-full">
-          <Avatar path={prefs.prefs.avatarPath} name={prefs.prefs.displayName} size={44} />
-        </button>
-      </header>
+      {tab === 'home' ? (
+        // Greeting for whoever is signed in: their own photo and name from their own profile.
+        <header className="flex items-center gap-3 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3">
+          <button type="button" onClick={() => go('profile')} aria-label="Profile and preferences" className="rounded-full">
+            <Avatar path={prefs.prefs.avatarPath} name={prefs.prefs.displayName} size={52} />
+          </button>
+          <div className="min-w-0">
+            {firstName ? (
+              <>
+                <p className="text-sm text-ink-soft">Welcome back,</p>
+                <h1 className="truncate text-2xl leading-tight font-bold text-ink">{firstName}</h1>
+              </>
+            ) : (
+              <>
+                <h1 className="text-2xl leading-tight font-bold text-ink">Welcome back</h1>
+                {!prefs.loading && (
+                  <button type="button" onClick={() => go('profile')} className="text-sm font-bold text-brand">
+                    Add your name and photo
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        </header>
+      ) : (
+        <header className="flex items-end justify-between gap-3 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-2">
+          <div>
+            <p className="text-xs font-bold tracking-[0.14em] text-ink-soft uppercase">TK Travel</p>
+            <h1 className="text-2xl font-bold text-ink">{title}</h1>
+          </div>
+          <button type="button" onClick={() => go('profile')} aria-label="Profile and preferences" className="rounded-full">
+            <Avatar path={prefs.prefs.avatarPath} name={prefs.prefs.displayName} size={44} />
+          </button>
+        </header>
+      )}
 
       <main className="flex-1 space-y-4 px-4 pb-28">
         {api.error && tab !== 'trips' && (
@@ -98,6 +125,7 @@ function Shell() {
             today={today}
             people={people.rows}
             onOpenPeople={openPeople}
+            onCheckDates={() => go('check')}
             onAddTrip={() => {
               setTabState('trips')
               setAddOnOpen(true)
@@ -121,11 +149,9 @@ function Shell() {
         {tab === 'profile' && <Profile api={prefs} onDone={() => go('home')} />}
       </main>
 
-      <nav
-        aria-label="Main"
-        className="fixed inset-x-0 bottom-0 border-t border-line bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
-      >
-        <ul className="mx-auto flex max-w-md justify-between px-2 py-2">
+      {/* Floating tab bar: dark plum pill above the bottom edge; the active tab is a filled magenta circle. */}
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-10 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <ul className="mx-auto flex max-w-md justify-between rounded-[28px] bg-ink px-1.5 py-1.5 shadow-[0_8px_24px_rgba(43,26,36,0.28)]">
           {TABS.map((t) => {
             const active = t.id === tab
             return (
@@ -134,14 +160,14 @@ function Shell() {
                   type="button"
                   onClick={() => go(t.id)}
                   aria-current={active ? 'page' : undefined}
-                  className={`group flex w-full flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] font-bold ${
-                    active ? 'text-brand' : 'text-ink-soft hover:text-brand'
+                  className={`group flex w-full flex-col items-center gap-0.5 rounded-2xl py-1 text-[10px] font-bold ${
+                    active ? 'text-white' : 'text-cream/75 hover:text-white'
                   }`}
                 >
                   <span
                     aria-hidden="true"
-                    className={`material-symbols-outlined rounded-full px-4 py-0.5 transition-colors ${
-                      active ? 'filled bg-highlight' : 'group-hover:bg-highlight/60 group-active:bg-highlight'
+                    className={`material-symbols-outlined flex h-10 w-10 items-center justify-center rounded-full transition-colors ${
+                      active ? 'filled bg-brand text-white' : 'group-hover:bg-white/10 group-active:bg-white/20'
                     }`}
                   >
                     {t.icon}

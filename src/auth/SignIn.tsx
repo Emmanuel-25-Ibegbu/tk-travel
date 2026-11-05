@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { GlobeHero } from '../components/GlobeHero'
 import { supabase } from '../lib/supabase'
 
 const CODE_LENGTH = 6
@@ -92,20 +93,17 @@ export default function SignIn() {
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-5 px-4 py-8">
-      <section className="rounded-3xl border border-line bg-card px-6 py-8 text-center">
-        <img src="/icon.svg" alt="" className="mx-auto h-16 w-16 rounded-2xl" />
-        <p className="mt-5 inline-flex items-center gap-1.5 rounded-full bg-highlight px-3 py-1 text-xs font-bold tracking-[0.12em] text-brand uppercase">
-          <span aria-hidden="true" className="material-symbols-outlined !text-[16px]">
-            lock
-          </span>
-          Private
-        </p>
-        <h1 className="mt-3 text-3xl font-bold text-ink">Welcome back</h1>
-        <p className="mt-2 text-ink-soft">Your trips, day counts and city plans.</p>
-      </section>
+    <div className="mx-auto min-h-dvh max-w-md pb-8">
+      <GlobeHero />
 
-      <section className="rounded-3xl border border-line bg-card p-6">
+      <div className="mt-6 px-6 text-center">
+        <h2 className="text-2xl font-bold text-ink">Welcome back</h2>
+        <p className="mt-1.5 text-ink-soft">
+          Schengen, UK and Ireland day counts, city plans and contacts, all in one place.
+        </p>
+      </div>
+
+      <section className="mx-4 mt-5 rounded-3xl border border-line bg-card p-6">
         {step === 'email' ? (
           <form onSubmit={sendCode} className="space-y-4">
             <label className="block">
