@@ -38,6 +38,19 @@ npm test         # run the day-counter tests
 npm run build    # tests + type check + production build into dist/
 ```
 
+## Keeping the database awake
+
+Supabase's free plan pauses a project after 7 days with no activity. `.github/workflows/keep-alive.yml` makes one tiny request every Monday and Thursday so that never happens. It needs:
+
+1. `supabase/003_keep_alive.sql` run once in the Supabase SQL Editor.
+2. Two repository secrets (Settings → Secrets and variables → Actions): `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, the same values as in Cloudflare. Never the secret key.
+
+To test it: Actions → Keep Supabase awake → Run workflow. A green tick means Supabase answered "awake". If a run fails, GitHub emails the repository owner.
+
+## Backups
+
+The free plan has no downloadable backups. Profile → Your data → **Export all my data** downloads one file with every trip, city plan and checklist, person and preference (not the photo).
+
 ## Not in this repo, on purpose
 
 - The source PDFs and any import files: they hold personal data.

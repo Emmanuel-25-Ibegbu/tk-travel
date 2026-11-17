@@ -3,6 +3,7 @@ import SignIn from './auth/SignIn'
 import { useSession } from './auth/useSession'
 import { Avatar } from './components/Avatar'
 import { Banner } from './components/ui'
+import type { BackupSource } from './data/export'
 import { useChecklistItems, useCities, usePeople, usePreferences } from './data/places'
 import { useTrips } from './data/trips'
 import { isDemo } from './lib/demo'
@@ -60,6 +61,17 @@ function Shell() {
   const people = usePeople()
   const prefs = usePreferences()
   const today = todayIso()
+  const backup: BackupSource = {
+    input: {
+      trips: api.trips,
+      cities: cities.rows,
+      checklistItems: items.rows,
+      people: people.rows,
+      preferences: prefs.prefs,
+    },
+    ready: !(api.loading || cities.loading || items.loading || people.loading || prefs.loading),
+    problem: api.error ?? cities.error ?? items.error ?? people.error ?? prefs.error,
+  }
   const title = tab === 'profile' ? 'Profile' : (TABS.find((t) => t.id === tab) ?? TABS[0]).label
   const firstName = prefs.prefs.displayName?.trim().split(/\s+/)[0]
 
@@ -146,7 +158,7 @@ function Shell() {
           />
         )}
         {tab === 'people' && <People key={peopleCity ?? 'all'} api={people} cities={cities.rows} initialCity={peopleCity} />}
-        {tab === 'profile' && <Profile api={prefs} onDone={() => go('home')} />}
+        {tab === 'profile' && <Profile api={prefs} backup={backup} onDone={() => go('home')} />}
       </main>
 
       {/* Floating tab bar: dark plum pill above the bottom edge; the active tab is a filled magenta circle. */}

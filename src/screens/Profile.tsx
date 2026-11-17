@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { Avatar } from '../components/Avatar'
 import { Banner, Card, Icon, inputCls, labelCls, PrimaryButton } from '../components/ui'
+import { buildExport, downloadJson, exportFileName, type BackupSource } from '../data/export'
 import { deletePhoto, uploadPhoto } from '../data/photo'
 import { categoriesOf, DEFAULT_CATEGORIES, type Preferences, type PrefsApi } from '../data/places'
 import { visaRules } from '../engine'
@@ -8,7 +9,15 @@ import { errorText } from '../lib/demo'
 import { fmtDate } from '../lib/format'
 import { supabase } from '../lib/supabase'
 
-export default function Profile({ api, onDone }: { api: PrefsApi; onDone: () => void }) {
+export default function Profile({
+  api,
+  backup,
+  onDone,
+}: {
+  api: PrefsApi
+  backup: BackupSource
+  onDone: () => void
+}) {
   return (
     <div className="space-y-4">
       <button type="button" onClick={onDone} className="flex items-center gap-1 text-sm font-bold text-brand">
@@ -24,6 +33,7 @@ export default function Profile({ api, onDone }: { api: PrefsApi; onDone: () => 
           <PhotoCard api={api} />
           <PrefsForm api={api} />
           <CategoriesCard api={api} />
+          <ExportCard backup={backup} />
         </>
       )}
       <Card>
@@ -189,6 +199,57 @@ function PrefsForm({ api }: { api: PrefsApi }) {
           {busy ? 'Saving…' : saved ? 'Saved' : 'Save preferences'}
         </PrimaryButton>
       </form>
+    </Card>
+  )
+}
+
+function ExportCard({ backup }: { backup: BackupSource }) {
+  const [fileName, setFileName] = useState<string | null>(null)
+  const [problem, setProblem] = useState<string | null>(null)
+
+  function run() {
+    setProblem(null)
+    setFileName(null)
+    try {
+      const name = exportFileName()
+      downloadJson(buildExport(backup.input), name)
+      setFileName(name)
+    } catch (e) {
+      setProblem(`Could not create the file. ${errorText(e)}`)
+    }
+  }
+
+  return (
+    <Card>
+      <h2 className="text-lg font-bold text-ink">Your data</h2>
+      <p className="mt-1 text-sm text-ink-soft">
+        Download a copy of everything you have saved: trips, city plans and checklists, people and preferences. Your
+        photo is not included. Keep the file somewhere safe: it holds personal details.
+      </p>
+      <PrimaryButton type="button" disabled={!backup.ready || !!backup.problem} onClick={run} className="mt-4 w-full">
+        <Icon name="download" className="!text-[20px]" /> {backup.ready ? 'Export all my data' : 'Loading your data…'}
+      </PrimaryButton>
+      {backup.problem && (
+        <div className="mt-3">
+          <Banner tone="careful" icon="warning">
+            Some of your data did not load, so the file would be incomplete. Close the app, open it again, then try once
+            more.
+          </Banner>
+        </div>
+      )}
+      {problem && (
+        <div className="mt-3">
+          <Banner tone="over" icon="error">
+            {problem}
+          </Banner>
+        </div>
+      )}
+      {fileName && (
+        <p role="status" className="mt-3 text-sm text-ink-soft">
+          Created <span className="font-bold break-all text-ink">{fileName}</span>. If your phone asks, tap Download. It
+          then appears in your Downloads (on iPhone: Files app → Downloads).
+        </p>
+      )}
     </Card>
   )
 }
