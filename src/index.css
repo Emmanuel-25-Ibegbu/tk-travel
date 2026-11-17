@@ -91,6 +91,30 @@ body {
   }
 }
 
+/* "Export as PDF": the report is hidden on screen; while it exists, it is the
+   only thing printed, so "Save as PDF" never captures the app screens. */
+.print-report {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  body {
+    background: #fff;
+  }
+
+  body:has(> .print-report) > #root {
+    display: none;
+  }
+
+  .print-report {
+    display: block;
+  }
+}
+
 /* Gentle pulse on the sign-in globe's place dots, only for people who allow motion. */
 @media (prefers-reduced-motion: no-preference) {
   .globe-pulse {

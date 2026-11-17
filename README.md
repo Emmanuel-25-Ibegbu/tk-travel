@@ -49,7 +49,10 @@ To test it: Actions → Keep Supabase awake → Run workflow. A green tick means
 
 ## Backups
 
-The free plan has no downloadable backups. Profile → Your data → **Export all my data** downloads one file with every trip, city plan and checklist, person and preference (not the photo).
+The free plan has no downloadable backups. Profile → **Your data** has two buttons, both covering every trip, city plan and checklist, person and preference (not the photo):
+
+- **Export as PDF:** an easy-to-read report. It opens the device's print screen, where you choose "Save as PDF" (`src/data/report.ts`, `src/components/PrintReport.tsx`).
+- **Export as JSON:** a backup file that other apps and tools can read (`src/data/export.ts`).
 
 ## Not in this repo, on purpose
 

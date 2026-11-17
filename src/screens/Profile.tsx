@@ -1,7 +1,9 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { Avatar } from '../components/Avatar'
+import { PrintReport } from '../components/PrintReport'
 import { Banner, Card, Icon, inputCls, labelCls, PrimaryButton } from '../components/ui'
 import { buildExport, downloadJson, exportFileName, type BackupSource } from '../data/export'
+import { buildReport, reportTitle } from '../data/report'
 import { deletePhoto, uploadPhoto } from '../data/photo'
 import { categoriesOf, DEFAULT_CATEGORIES, type Preferences, type PrefsApi } from '../data/places'
 import { visaRules } from '../engine'
@@ -33,7 +35,7 @@ export default function Profile({
           <PhotoCard api={api} />
           <PrefsForm api={api} />
           <CategoriesCard api={api} />
-          <ExportCard backup={backup} />
+          <ExportCard backup={backup} categories={categoriesOf(api.prefs)} />
         </>
       )}
       <Card>
@@ -203,17 +205,37 @@ function PrefsForm({ api }: { api: PrefsApi }) {
   )
 }
 
-function ExportCard({ backup }: { backup: BackupSource }) {
-  const [fileName, setFileName] = useState<string | null>(null)
+function ExportCard({ backup, categories }: { backup: BackupSource; categories: string[] }) {
+  const [message, setMessage] = useState<string | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
+  const canExport = backup.ready && !backup.problem
 
-  function run() {
+  function exportPdf() {
     setProblem(null)
-    setFileName(null)
+    setMessage(null)
+    // Browsers name the PDF after the page title.
+    const appTitle = document.title
+    document.title = reportTitle()
+    const restore = () => {
+      document.title = appTitle
+      window.removeEventListener('afterprint', restore)
+    }
+    window.addEventListener('afterprint', restore)
+    try {
+      window.print()
+    } catch (e) {
+      restore()
+      setProblem(`Could not open the save screen. ${errorText(e)}`)
+    }
+  }
+
+  function exportJson() {
+    setProblem(null)
+    setMessage(null)
     try {
       const name = exportFileName()
       downloadJson(buildExport(backup.input), name)
-      setFileName(name)
+      setMessage(`Created ${name}. Look in your Downloads.`)
     } catch (e) {
       setProblem(`Could not create the file. ${errorText(e)}`)
     }
@@ -222,13 +244,31 @@ function ExportCard({ backup }: { backup: BackupSource }) {
   return (
     <Card>
       <h2 className="text-lg font-bold text-ink">Your data</h2>
-      <p className="mt-1 text-sm text-ink-soft">
-        Download a copy of everything you have saved: trips, city plans and checklists, people and preferences. Your
-        photo is not included. Keep the file somewhere safe: it holds personal details.
-      </p>
-      <PrimaryButton type="button" disabled={!backup.ready || !!backup.problem} onClick={run} className="mt-4 w-full">
-        <Icon name="download" className="!text-[20px]" /> {backup.ready ? 'Export all my data' : 'Loading your data…'}
-      </PrimaryButton>
+      <p className="mt-1 text-sm text-ink-soft">Download a copy of everything you have saved. Your photo is not included.</p>
+
+      <div className="mt-4 space-y-4">
+        <div>
+          <PrimaryButton type="button" disabled={!canExport} onClick={exportPdf} className="w-full">
+            <Icon name="picture_as_pdf" className="!text-[20px]" /> {backup.ready ? 'Export as PDF' : 'Loading your data…'}
+          </PrimaryButton>
+          <p className="mt-1.5 text-center text-xs text-ink-soft">
+            Easy to read, print or share. On the next screen, choose Save as PDF.
+          </p>
+        </div>
+        <div>
+          <button
+            type="button"
+            disabled={!canExport}
+            onClick={exportJson}
+            className="flex w-full items-center justify-center gap-2 rounded-full border-2 border-brand bg-card px-5 py-2.5 font-bold text-brand disabled:opacity-50"
+          >
+            <Icon name="data_object" className="!text-[20px]" /> Export as JSON
+          </button>
+          <p className="mt-1.5 text-center text-xs text-ink-soft">A backup file that other apps and tools can read.</p>
+        </div>
+      </div>
+
+      {canExport && <PrintReport report={buildReport(backup.input, categories)} />}
       {backup.problem && (
         <div className="mt-3">
           <Banner tone="careful" icon="warning">
@@ -244,10 +284,9 @@ function ExportCard({ backup }: { backup: BackupSource }) {
           </Banner>
         </div>
       )}
-      {fileName && (
-        <p role="status" className="mt-3 text-sm text-ink-soft">
-          Created <span className="font-bold break-all text-ink">{fileName}</span>. If your phone asks, tap Download. It
-          then appears in your Downloads (on iPhone: Files app → Downloads).
+      {message && (
+        <p role="status" className="mt-3 text-sm break-words text-ink-soft">
+          {message}
         </p>
       )}
     </Card>
